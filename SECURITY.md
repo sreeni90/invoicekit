@@ -21,3 +21,5 @@ Fixes are released as a patch version with an advisory that lists the affected v
 ## Scope notes for operators
 
 Each operator is responsible for their hosting account, local rules, customer notices and retention choices. Keep `.env`, `storage/` and backups outside the web root, keep `APP_DEBUG=false` in production, and store the `APP_KEY` separately from backups.
+
+InvoiceKit stores invoices, customer details and payment records. Customer links work for anyone who has the address until they expire or are revoked, so share them only with the customer and revoke them when they are no longer needed. InvoiceKit does not check tax or invoicing rules for your country; checking them is part of running it.

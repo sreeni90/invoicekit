@@ -54,3 +54,26 @@ Registration never grants a membership. Invitations are accepted once, by POST, 
 3. Put routes inside the `w/{ws}` group and load records through the workspace.
 4. Add feature tests for the happy path, a role that is refused (403) and a cross-workspace replay (404).
 5. Add new tables to the isolation test and check that `starter:backup` picks them up (it backs up every table that is not a framework table).
+
+## InvoiceKit
+
+| Piece | Where |
+| --- | --- |
+| Tables | `billing_profiles`, `customers`, `products`, `documents` (estimates and invoices), `document_lines`, `number_sequences`, `payments`, `document_links` |
+| Abilities | `billing.prepare` (member) and `billing.manage` (manager) in `InvoiceKitServiceProvider` |
+| Use cases | `app/Actions/Billing`: `CreateDraft`, `SaveDraft`, `AddCatalogLine`, `RefreshCustomerDetails`, `SendEstimate`, `RecordEstimateResponse`, `ConvertEstimate`, `IssueInvoice`, `VoidInvoice`, `RecordPayment`, `SendDocument`, `ManageDocumentLinks`, `SaveBillingProfile`, `SaveCatalogEntry` |
+| Money | `App\Support\Billing\LineCalculator` (the only place amounts are calculated), `Money` and `Percent` (text to integers without floats) |
+| Numbers | `App\Support\Billing\DocumentNumbers`, called inside the issuing transaction |
+| PDF | `App\Support\Billing\DocumentPdf` (Dompdf) and `resources/views/billing/pdf.blade.php` |
+
+**Integers only.** Amounts are `unsigned bigint` minor units and rates are basis points. A line stores its quantity, unit price, rates and the four calculated amounts; a document stores the sums of its rounded lines. Quantities, prices and totals have upper bounds so that `amount × 10000` stays far below `PHP_INT_MAX`.
+
+**Freezing.** A draft holds a copy of the customer's details (`customer_snapshot`). Sending an estimate or issuing an invoice writes `party_snapshot` (business and customer, including the logo's content-addressed path) and from then on every write action refuses the document. The PDF, the email and the customer page read only the snapshot and the document's own lines.
+
+**Numbering.** `number_sequences` has one row per workspace and series. Issuing locks the draft row, then the sequence row, takes `next_value`, increments it and writes the number in the same transaction. A retry finds the draft already issued and returns it. A failed issue rolls back and gives its value back; a committed number is never reused, including after void. The transaction is retried on a deadlock, which two first-ever numbers can cause. Tested with two processes on MariaDB.
+
+**Payments.** `RecordPayment` locks the invoice row, returns the existing payment for a repeated `(document_id, request_key)`, and refuses an amount above `total − sum(payments)`. Payment status and overdue are derived in queries (`Document::scopePaymentStatus`), never stored.
+
+**Conversion.** `documents.source_estimate_id` is unique, so an estimate has at most one invoice even if two requests race past the application check.
+
+**Customer links.** `document_links` stores a SHA-256 of a 48-character random token, an expiry and a revocation time. `/d/{token}` is rate-limited, sends `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`, and shows only frozen fields.

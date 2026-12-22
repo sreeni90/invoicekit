@@ -1,16 +1,22 @@
-# Laravel SaaS Starter screenshots
+# InvoiceKit screenshots
 
-Taken by the browser pass (`tests/Browser/run.mjs`, check S-T08) on a fresh install with deliberately long names, so wrapping is visible. Each screen is shown at 360 px (phone) and 1280 px (desktop), full page.
+Taken by the browser pass (`tests/Browser/run.mjs`, check S-T08) on a fresh install with deliberately long names, so wrapping is visible. The data is the synthetic demo from `tests/Browser/seed.php`. Each screen is shown at 360 px (phone) and 1280 px (desktop), full page.
 
 To take them again, run the `Browser pass` workflow from the Actions tab and download the `browser-pass` artifact, or run the script locally against `php artisan serve` with `CHROME_PATH` pointing at a Chrome or Chromium binary.
 
 | Screen | 360 px | 1280 px |
 | --- | --- | --- |
-| Home page | <img src="home-360.png" alt="Home page at 360 px" width="180"> | <img src="home-1280.png" alt="Home page at 1280 px" width="420"> |
-| Sign in | <img src="sign-in-360.png" alt="Sign in at 360 px" width="180"> | <img src="sign-in-1280.png" alt="Sign in at 1280 px" width="420"> |
-| Sign in with a wrong password | <img src="sign-in-error-360.png" alt="Sign in with a wrong password at 360 px" width="180"> | <img src="sign-in-error-1280.png" alt="Sign in with a wrong password at 1280 px" width="420"> |
-| Workspace overview | <img src="workspace-overview-360.png" alt="Workspace overview at 360 px" width="180"> | <img src="workspace-overview-1280.png" alt="Workspace overview at 1280 px" width="420"> |
+| Invoices with filters and open balance | <img src="invoices-360.png" alt="Invoices with filters and open balance at 360 px" width="180"> | <img src="invoices-1280.png" alt="Invoices with filters and open balance at 1280 px" width="420"> |
+| Issued invoice with a payment | <img src="invoice-360.png" alt="Issued invoice with a payment at 360 px" width="180"> | <img src="invoice-1280.png" alt="Issued invoice with a payment at 1280 px" width="420"> |
+| Invoice editor with a long customer name | <img src="invoice-editor-360.png" alt="Invoice editor with a long customer name at 360 px" width="180"> | <img src="invoice-editor-1280.png" alt="Invoice editor with a long customer name at 1280 px" width="420"> |
+| Accepted estimate | <img src="estimate-360.png" alt="Accepted estimate at 360 px" width="180"> | <img src="estimate-1280.png" alt="Accepted estimate at 1280 px" width="420"> |
+| Estimates | <img src="estimates-360.png" alt="Estimates at 360 px" width="180"> | <img src="estimates-1280.png" alt="Estimates at 1280 px" width="420"> |
+| Customers | <img src="customers-360.png" alt="Customers at 360 px" width="180"> | <img src="customers-1280.png" alt="Customers at 1280 px" width="420"> |
+| Products | <img src="products-360.png" alt="Products at 360 px" width="180"> | <img src="products-1280.png" alt="Products at 1280 px" width="420"> |
+| Billing settings | <img src="billing-settings-360.png" alt="Billing settings at 360 px" width="180"> | <img src="billing-settings-1280.png" alt="Billing settings at 1280 px" width="420"> |
+| Customer link (read-only) | <img src="customer-link-360.png" alt="Customer link (read-only) at 360 px" width="180"> | <img src="customer-link-1280.png" alt="Customer link (read-only) at 1280 px" width="420"> |
+| Payment that would overpay | <img src="payment-error-360.png" alt="Payment that would overpay at 360 px" width="180"> | <img src="payment-error-1280.png" alt="Payment that would overpay at 1280 px" width="420"> |
+| Editor with a fractional quantity | <img src="invoice-editor-error-360.png" alt="Editor with a fractional quantity at 360 px" width="180"> | <img src="invoice-editor-error-1280.png" alt="Editor with a fractional quantity at 1280 px" width="420"> |
 | Members | <img src="members-360.png" alt="Members at 360 px" width="180"> | <img src="members-1280.png" alt="Members at 1280 px" width="420"> |
-| Files | <img src="files-360.png" alt="Files at 360 px" width="180"> | <img src="files-1280.png" alt="Files at 1280 px" width="420"> |
-| Workspace settings | <img src="settings-360.png" alt="Workspace settings at 360 px" width="180"> | <img src="settings-1280.png" alt="Workspace settings at 1280 px" width="420"> |
-| Installation (operator) | <img src="installation-360.png" alt="Installation (operator) at 360 px" width="180"> | <img src="installation-1280.png" alt="Installation (operator) at 1280 px" width="420"> |
+| Workspace overview | <img src="workspace-overview-360.png" alt="Workspace overview at 360 px" width="180"> | <img src="workspace-overview-1280.png" alt="Workspace overview at 1280 px" width="420"> |
+| Sign in with a wrong password | <img src="sign-in-error-360.png" alt="Sign in with a wrong password at 360 px" width="180"> | <img src="sign-in-error-1280.png" alt="Sign in with a wrong password at 1280 px" width="420"> |

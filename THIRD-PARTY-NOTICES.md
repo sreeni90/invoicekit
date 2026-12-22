@@ -2,7 +2,9 @@
 
 This project's own code is under the MIT license in [LICENSE](LICENSE). The release ZIP also contains the production dependencies below, each under its own license. Their license files are kept inside `vendor/`. The compiled stylesheet includes Tailwind CSS (MIT).
 
-Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it when dependencies change.
+PDF rendering uses Dompdf and its font and SVG libraries, which are under the GNU LGPL (2.1, 2.1 or later, and 3.0 or later). They are included unmodified as separate Composer packages with their license texts in `vendor/dompdf/`; you may replace or update them with `composer update dompdf/dompdf`. The DejaVu fonts shipped with Dompdf are under the Bitstream Vera and DejaVu font license.
+
+Generated with `composer licenses --no-dev` for InvoiceKit 0.1.0. Regenerate it when dependencies change.
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -11,6 +13,9 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | dflydev/dot-access-data | v3.0.3 | MIT |
 | doctrine/inflector | 2.1.1 | MIT |
 | doctrine/lexer | 3.0.3 | MIT |
+| dompdf/dompdf | v3.1.6 | LGPL-2.1 |
+| dompdf/php-font-lib | 1.0.2 | LGPL-2.1-or-later |
+| dompdf/php-svg-lib | 1.0.2 | LGPL-3.0-or-later |
 | dragonmantank/cron-expression | v3.6.1 | MIT |
 | egulias/email-validator | 4.0.5 | MIT |
 | fruitcake/php-cors | v1.4.0 | MIT |
@@ -31,6 +36,7 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | league/uri | 7.10.1 | MIT |
 | league/uri-interfaces | 7.10.1 | MIT |
 | livewire/livewire | v4.4.13 | MIT |
+| masterminds/html5 | 2.13.0 | MIT |
 | monolog/monolog | 3.14.0 | MIT |
 | nesbot/carbon | 3.16.1 | MIT |
 | nette/schema | v1.4.0 | BSD-3-Clause or GPL-2.0-only or GPL-3.0-only |
@@ -49,6 +55,7 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | psy/psysh | v0.12.24 | MIT |
 | ramsey/collection | 2.1.1 | MIT |
 | ramsey/uuid | 4.10.0 | MIT |
+| sabberworm/php-css-parser | v9.5.0 | MIT |
 | symfony/clock | v7.4.21 | MIT |
 | symfony/console | v7.4.27 | MIT |
 | symfony/css-selector | v7.4.26 | MIT |

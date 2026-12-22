@@ -46,6 +46,8 @@ php artisan starter:install
 - Sign in, open the workspace, upload a small text file and download it again.
 - Open **Installation** and send a test email. Check that it arrived.
 - Open a file's download link in a private window: it must ask you to sign in.
+- Open **Billing settings** and enter your business details. Add a customer and a product, create an invoice, issue it and open the PDF. Record a small payment and check the open balance.
+- Create a customer link for the invoice and open it in a private window. Revoke it and reload: the page must be gone.
 
 ## After install
 

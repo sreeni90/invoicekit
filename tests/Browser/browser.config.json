@@ -11,6 +11,14 @@
     ],
     "startPaths": [
         "/dashboard",
+        "/w/{ws}/invoices",
+        "/w/{ws}/documents/2",
+        "/w/{ws}/documents/3",
+        "/w/{ws}/documents/1",
+        "/w/{ws}/estimates",
+        "/w/{ws}/customers",
+        "/w/{ws}/products",
+        "/w/{ws}/billing",
         "/profile",
         "/workspaces/create",
         "/operator"
@@ -22,9 +30,12 @@
         "\\.(png|svg|csv|zip|json|xml|txt)$",
         "^/email/verify",
         "^/reset-password",
-        "/files/\\d+$"
+        "/files/\\d+$",
+        "/pdf$",
+        "/billing/logo$",
+        "[?&]rows="
     ],
-    "maxPages": 30,
+    "maxPages": 45,
     "errorForms": [
         {
             "name": "sign in with a wrong password",
@@ -70,19 +81,46 @@
             "fields": {
                 "#field-name": "A workspace name that keeps going well past the limit so the error message has to wrap neatly inside a narrow phone screen without any sideways scrolling"
             }
+        },
+        {
+            "name": "new customer with an empty name",
+            "path": "/w/{ws}/customers",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#new-customer-name": ""
+            }
+        },
+        {
+            "name": "product price with three decimals",
+            "path": "/w/{ws}/products",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#new-product-name": "Poster",
+                "#new-product-price": "12.345"
+            }
+        },
+        {
+            "name": "draft line with a fractional quantity",
+            "path": "/w/{ws}/documents/3",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#lines-0-quantity": "1.5"
+            }
+        },
+        {
+            "name": "payment that would overpay",
+            "path": "/w/{ws}/documents/2",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#payment-amount": "9999.00"
+            }
         }
     ],
     "keyScreens": [
-        {
-            "name": "home",
-            "match": "^/$",
-            "label": "Home page"
-        },
-        {
-            "name": "sign-in",
-            "match": "^/login$",
-            "label": "Sign in"
-        },
         {
             "name": "sign-in-error",
             "match": "^/login-error$",
@@ -99,19 +137,62 @@
             "label": "Members"
         },
         {
-            "name": "files",
-            "match": "^/w/[^/]+/files$",
-            "label": "Files"
+            "name": "invoices",
+            "match": "^/w/[^/]+/invoices$",
+            "label": "Invoices with filters and open balance"
         },
         {
-            "name": "settings",
-            "match": "^/w/[^/]+/settings$",
-            "label": "Workspace settings"
+            "name": "invoice",
+            "match": "^/w/[^/]+/documents/2$",
+            "label": "Issued invoice with a payment"
         },
         {
-            "name": "installation",
-            "match": "^/operator$",
-            "label": "Installation (operator)"
+            "name": "invoice-editor",
+            "match": "^/w/[^/]+/documents/3$",
+            "label": "Invoice editor with a long customer name"
+        },
+        {
+            "name": "estimate",
+            "match": "^/w/[^/]+/documents/1$",
+            "label": "Accepted estimate"
+        },
+        {
+            "name": "estimates",
+            "match": "^/w/[^/]+/estimates$",
+            "label": "Estimates"
+        },
+        {
+            "name": "customers",
+            "match": "^/w/[^/]+/customers$",
+            "label": "Customers"
+        },
+        {
+            "name": "products",
+            "match": "^/w/[^/]+/products$",
+            "label": "Products"
+        },
+        {
+            "name": "billing-settings",
+            "match": "^/w/[^/]+/billing$",
+            "label": "Billing settings"
+        },
+        {
+            "name": "customer-link",
+            "match": "^/d/[A-Za-z0-9]+$",
+            "label": "Customer link (read-only)"
+        },
+        {
+            "name": "invoice-editor-error",
+            "match": "^/w/[^/]+/documents/3-error$",
+            "label": "Editor with a fractional quantity"
+        },
+        {
+            "name": "payment-error",
+            "match": "^/w/[^/]+/documents/2-error$",
+            "label": "Payment that would overpay"
         }
+    ],
+    "guestCrawl": [
+        "^/d/"
     ]
 }

@@ -56,7 +56,7 @@
         <form method="POST" action="{{ route('documents.update', [$workspace->slug, $document->id]) }}" class="card mb-6" aria-labelledby="editor">
             @csrf @method('PUT')
             <h2 id="editor" class="mb-1 text-lg font-semibold">Draft {{ $noun }}</h2>
-            <p class="mb-4 text-sm text-zinc-700 dark:text-zinc-300">Billed to <strong class="break-words">{{ $customer['name'] ?? '' }}</strong>{{ ! empty($customer['email']) ? ', '.$customer['email'] : '' }}. Quantities are whole numbers; discount and tax are percentages of the line.</p>
+            <p class="mb-4 break-words text-sm text-zinc-700 dark:text-zinc-300">Billed to <strong>{{ $customer['name'] ?? '' }}</strong>@if (! empty($customer['email'])), <span class="break-all">{{ $customer['email'] }}</span>@endif. Quantities are whole numbers; discount and tax are percentages of the line.</p>
 
             <div class="grid gap-x-4 sm:grid-cols-2">
                 @if ($isEstimate)
@@ -66,7 +66,7 @@
                 @endif
             </div>
 
-            <fieldset class="mb-4">
+            <fieldset class="mb-4 min-w-0">
                 <legend class="mb-2 font-semibold">Lines</legend>
                 @php($rows = $document->lines->map(fn ($l) => [
                     'product_id' => $l->product_id, 'description' => $l->description, 'quantity' => (string) $l->quantity,
