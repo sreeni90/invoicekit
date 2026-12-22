@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Mail\DocumentMail;
 use App\Mail\InvitationMail;
 use App\Mail\SmtpTestMail;
 use App\Models\Delivery;
+use App\Models\Document;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Models\Workspace;
@@ -123,6 +125,7 @@ class Outbox
         return match ($delivery->kind) {
             'invitation' => self::buildInvitation($delivery),
             'smtp_test' => new SmtpTestMail,
+            'document' => self::buildDocument($delivery),
             default => null,
         };
     }
@@ -136,6 +139,18 @@ class Outbox
         }
 
         return new InvitationMail($invitation, $invitation->token_encrypted);
+    }
+
+    /** InvoiceKit: a sent estimate or issued invoice that is still valid. */
+    private static function buildDocument(Delivery $delivery): ?Mailable
+    {
+        $document = Document::query()->find($delivery->subject_id);
+
+        if (! $document || (int) $document->workspace_id !== (int) $delivery->workspace_id || ! $document->isFrozen() || $document->state === Document::VOID) {
+            return null;
+        }
+
+        return new DocumentMail($document);
     }
 
     /** Retry deliveries that are due, in a bounded batch. */

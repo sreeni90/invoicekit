@@ -6,6 +6,11 @@
     $links = [];
     if ($workspace) {
         $links[] = ['Overview', route('workspaces.show', $workspace->slug), request()->routeIs('workspaces.show')];
+        $links[] = ['Invoices', route('invoices.index', $workspace->slug), request()->routeIs('invoices.*') || (request()->routeIs('documents.*') && ($currentDocumentKind ?? null) === 'invoice')];
+        $links[] = ['Estimates', route('estimates.index', $workspace->slug), request()->routeIs('estimates.*') || (request()->routeIs('documents.*') && ($currentDocumentKind ?? null) === 'estimate')];
+        $links[] = ['Customers', route('customers.index', $workspace->slug), request()->routeIs('customers.*')];
+        $links[] = ['Products', route('products.index', $workspace->slug), request()->routeIs('products.*')];
+        $links[] = ['Billing settings', route('billing.settings', $workspace->slug), request()->routeIs('billing.*')];
         $links[] = ['Members', route('workspaces.members', $workspace->slug), request()->routeIs('workspaces.members')];
         $links[] = ['Files', route('files.index', $workspace->slug), request()->routeIs('files.*')];
         if ($role && $role->atLeast(\App\Enums\Role::Manager)) {

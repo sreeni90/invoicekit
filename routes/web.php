@@ -7,6 +7,14 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Billing\BillingSettingsController;
+use App\Http\Controllers\Billing\CustomerController;
+use App\Http\Controllers\Billing\DocumentController;
+use App\Http\Controllers\Billing\EstimateController;
+use App\Http\Controllers\Billing\InvoiceController;
+use App\Http\Controllers\Billing\PaymentController;
+use App\Http\Controllers\Billing\ProductController;
+use App\Http\Controllers\Billing\PublicDocumentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\InstallController;
@@ -21,6 +29,12 @@ use Illuminate\Support\Facades\Route;
 
 // Public pages
 Route::view('/', 'public.home')->name('home');
+
+// Customer links: a valid, unexpired, unrevoked token opens one frozen document read-only.
+Route::prefix('d/{token}')->where(['token' => '[A-Za-z0-9]{48}'])->middleware('throttle:document-link')->name('public.documents.')->group(function () {
+    Route::get('/', [PublicDocumentController::class, 'show'])->name('show');
+    Route::get('/pdf', [PublicDocumentController::class, 'pdf'])->name('pdf');
+});
 
 // Installer: closed until a setup secret exists, closed for good after setup.
 Route::prefix('install')->name('install.')->group(function () {
@@ -93,5 +107,45 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
+
+        // InvoiceKit: members prepare; managers send, issue, record payments and change settings.
+        Route::get('/billing', [BillingSettingsController::class, 'edit'])->name('billing.settings');
+        Route::put('/billing', [BillingSettingsController::class, 'update'])->name('billing.settings.update');
+        Route::get('/billing/logo', [BillingSettingsController::class, 'logo'])->name('billing.logo');
+
+        Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+        Route::get('/customers/{customer}', [CustomerController::class, 'edit'])->whereNumber('customer')->name('customers.edit');
+        Route::put('/customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer')->name('customers.update');
+        Route::post('/customers/{customer}/archive', [CustomerController::class, 'archive'])->whereNumber('customer')->name('customers.archive');
+
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+        Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->whereNumber('product')->name('products.archive');
+
+        Route::get('/estimates', [EstimateController::class, 'index'])->name('estimates.index');
+        Route::post('/estimates', [EstimateController::class, 'store'])->name('estimates.store');
+        Route::post('/estimates/{document}/send', [EstimateController::class, 'send'])->whereNumber('document')->name('estimates.send');
+        Route::post('/estimates/{document}/response', [EstimateController::class, 'respond'])->whereNumber('document')->name('estimates.respond');
+        Route::post('/estimates/{document}/convert', [EstimateController::class, 'convert'])->whereNumber('document')->name('estimates.convert');
+
+        Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+        Route::post('/invoices/{document}/issue', [InvoiceController::class, 'issue'])->whereNumber('document')->name('invoices.issue');
+        Route::post('/invoices/{document}/void', [InvoiceController::class, 'void'])->whereNumber('document')->name('invoices.void');
+        Route::post('/invoices/{document}/payments', [PaymentController::class, 'store'])->whereNumber('document')->name('invoices.payments.store');
+
+        Route::prefix('documents/{document}')->whereNumber('document')->name('documents.')->group(function () {
+            Route::get('/', [DocumentController::class, 'show'])->name('show');
+            Route::put('/', [DocumentController::class, 'update'])->name('update');
+            Route::post('/lines', [DocumentController::class, 'addLine'])->name('lines.store');
+            Route::post('/customer', [DocumentController::class, 'refreshCustomer'])->name('customer.refresh');
+            Route::get('/pdf', [DocumentController::class, 'pdf'])->name('pdf');
+            Route::post('/email', [DocumentController::class, 'email'])->name('email');
+            Route::post('/links', [DocumentController::class, 'createLink'])->name('links.store');
+            Route::delete('/links/{link}', [DocumentController::class, 'revokeLink'])->whereNumber('link')->name('links.destroy');
+        });
     });
 });

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 class ActivityLogger
 {
     /** Metadata keys that may be stored. Anything else is dropped. */
-    private const ALLOWED_METADATA = ['role', 'from_role', 'to_role', 'email', 'name', 'previous_owner_id', 'new_owner_id', 'size', 'kind', 'fields'];
+    private const ALLOWED_METADATA = ['role', 'from_role', 'to_role', 'email', 'name', 'previous_owner_id', 'new_owner_id', 'size', 'kind', 'fields', 'number', 'amount'];
 
     public static function record(Workspace $workspace, ?User $actor, string $event, ?Model $subject = null, array $metadata = []): ActivityLog
     {
