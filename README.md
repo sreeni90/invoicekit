@@ -57,6 +57,12 @@ At 360 px, from the keyboard-only browser pass (more, and 1280 px versions, in [
 
 Tested in development on PHP 8.3 with MariaDB 10.11 and SQLite. MySQL 8.4 and PHP 8.4 run in CI. PDFs use [Dompdf](https://github.com/dompdf/dompdf) (pure PHP, no system binary). See [docs/CHECKS.md](docs/CHECKS.md).
 
+## Download and install
+
+Each [release](https://github.com/sreeni90/invoicekit/releases) has an install ZIP, `invoicekit-<version>-install.zip`, and its `.sha256` file. The `Release package` workflow builds both from the release's tag and attaches them when the release is published. The ZIP holds production dependencies and compiled assets, so the host needs neither Composer nor npm. Follow [docs/INSTALL.md](docs/INSTALL.md) to upload it and run the browser installer.
+
+To install from source instead, run `composer install --no-dev --optimize-autoloader`, then `npm ci && npm run build`, then the steps under "Source checkout" in [docs/INSTALL.md](docs/INSTALL.md). You can also build the ZIP yourself from a tag with `scripts/build-release.sh <version>`.
+
 ## Quick start for developers
 
 ```bash

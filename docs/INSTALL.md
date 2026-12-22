@@ -5,12 +5,14 @@ There are two ways to install: the release ZIP with the browser installer (share
 ## Requirements
 
 - PHP 8.3 or 8.4 for both web and cron. Check them separately; panels often differ.
-- Extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pcre, pdo, pdo_mysql, session, tokenizer, xml. gd is optional.
+- Extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pcre, pdo, pdo_mysql, session, tokenizer, xml. gd is optional, but InvoiceKit needs it to print a logo on PDFs.
 - MySQL 8.4 or MariaDB 10.11 with InnoDB and utf8mb4, an empty database and a user with full rights on it.
 - HTTPS on the address you will use.
 - Optional: authenticated SMTP with TLS, and a cron entry (see [HOSTING.md](HOSTING.md)).
 
 ## Release ZIP with the browser installer
+
+Download `invoicekit-<version>-install.zip` and its `.sha256` file from the [release page](https://github.com/sreeni90/invoicekit/releases). The `Release package` workflow attaches both to every published release whose tag is on a commit that contains `.github/workflows/release.yml`, which is every InvoiceKit commit. To build one yourself, run `scripts/build-release.sh <version>` from the tag (needs PHP, Composer, Node and npm), or use the source checkout below.
 
 1. In the control panel, select PHP 8.3 or 8.4, enable HTTPS and the extensions above. Create the database and its user. Write down the full names, including any account prefix.
 2. Check the download: `sha256sum -c <name>-install.zip.sha256` should print `OK`.

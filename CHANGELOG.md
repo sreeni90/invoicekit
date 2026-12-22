@@ -17,4 +17,5 @@ First release of InvoiceKit.
 - Payments with a one-time request key, overpayment refused under concurrency; unpaid, partly paid, paid and overdue filters.
 - Expiring, revocable read-only customer links storing only a token hash.
 - `invoicekit:demo` command with the handbook's designer example.
+- Release package workflow: publishing a release builds the install ZIP and its SHA-256 file from the tag and attaches both.
 - Browser pass for check S-T08 in GitHub Actions: headless Chrome at 360 px with long names, keyboard only, plus screenshots at 360 px and 1280 px.
