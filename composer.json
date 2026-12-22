@@ -2,14 +2,15 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sreeni90/invoicekit",
     "type": "project",
-    "description": "InvoiceKit, a self-hosted Laravel application.",
+    "description": "InvoiceKit: self-hosted estimates and invoices on Laravel. Exact integer money math, permanent invoice numbers, frozen PDFs, manual payment reconciliation and expiring customer links.",
     "keywords": [
         "laravel",
         "livewire",
-        "saas",
-        "self-hosted",
-        "starter",
-        "multi-tenant"
+        "invoicing",
+        "estimates",
+        "billing",
+        "pdf",
+        "self-hosted"
     ],
     "homepage": "https://github.com/sreeni90/invoicekit",
     "license": "MIT",
@@ -19,6 +20,7 @@
     },
     "require": {
         "php": "^8.3",
+        "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.48",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4"
