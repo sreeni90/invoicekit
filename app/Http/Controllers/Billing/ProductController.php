@@ -11,6 +11,7 @@ use App\Support\Billing\Percent;
 use App\Support\CurrentWorkspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -26,6 +27,7 @@ class ProductController extends Controller
             'workspace' => $workspace,
             'archived' => $archived,
             'currency' => BillingProfile::for($workspace)->currency,
+            'currencies' => array_keys(Money::CURRENCIES),
             'products' => $workspace->products()->when($archived, fn ($q) => $q->whereNotNull('archived_at'), fn ($q) => $q->whereNull('archived_at'))->orderBy('name')->paginate(50)->withQueryString(),
         ]);
     }
@@ -46,6 +48,7 @@ class ProductController extends Controller
             'workspace' => $current->workspace,
             'product' => $current->workspace->products()->findOrFail($product),
             'currency' => BillingProfile::for($current->workspace)->currency,
+            'currencies' => array_keys(Money::CURRENCIES),
             'canManage' => $current->role->atLeast(Role::Manager),
         ]);
     }
@@ -75,6 +78,7 @@ class ProductController extends Controller
         $data = $request->validateWithBag($bag, [
             'name' => ['required', 'string', 'max:160'],
             'unit_price' => ['required', 'string', 'regex:'.Money::PATTERN],
+            'currency' => ['sometimes', 'required', Rule::in(array_keys(Money::CURRENCIES))],
             'tax_rate' => ['nullable', 'string', 'regex:'.Percent::PATTERN],
         ], [
             'unit_price.regex' => 'Enter the unit price as an amount like 125 or 125.00.',
@@ -96,6 +100,6 @@ class ProductController extends Controller
             throw ValidationException::withMessages($errors)->errorBag($bag);
         }
 
-        return ['name' => $data['name'], 'unit_minor' => $unit, 'tax_bps' => $tax];
+        return ['name' => $data['name'], 'unit_minor' => $unit, 'tax_bps' => $tax] + array_intersect_key($data, ['currency' => true]);
     }
 }

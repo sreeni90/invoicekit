@@ -24,6 +24,10 @@ class AddCatalogLine
             if ($product->isArchived()) {
                 throw ValidationException::withMessages(['product_id' => 'This product is archived.']);
             }
+            if ($product->currency !== $document->currency) {
+                // Prices are never converted between currencies.
+                throw ValidationException::withMessages(['product_id' => $product->name.' is priced in '.$product->currency.', but this '.strtolower($document->kindLabel()).' is in '.$document->currency.'.']);
+            }
 
             $lines = $this->currentLines($document);
             if (count($lines) >= LineCalculator::MAX_LINES) {

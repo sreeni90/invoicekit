@@ -76,6 +76,11 @@ class Workspace extends Model
         return $this->hasMany(Document::class);
     }
 
+    public function recurringInvoices(): HasMany
+    {
+        return $this->hasMany(RecurringInvoice::class);
+    }
+
     public function isOwner(User $user): bool
     {
         return (int) $this->owner_user_id === (int) $user->getKey();

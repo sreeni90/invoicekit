@@ -18,9 +18,16 @@ class SaveDraft
             $document = $this->lock($document);
             $this->requireDraft($document);
 
-            $document->fill(array_intersect_key($details, array_flip($document->isEstimate()
-                ? ['expires_on', 'terms', 'internal_note']
-                : ['payment_days', 'terms', 'internal_note'])));
+            $document->fill(array_intersect_key($details, array_flip(match ($document->kind) {
+                Document::ESTIMATE => ['expires_on', 'terms', 'internal_note'],
+                Document::INVOICE => ['payment_days', 'terms', 'internal_note'],
+                default => ['terms', 'internal_note'],
+            })));
+            // A credit note stays in its invoice's currency. Otherwise the currency may change while a draft;
+            // line prices are kept as entered and never converted.
+            if (isset($details['currency']) && ! $document->isCreditNote()) {
+                $document->currency = $details['currency'];
+            }
             $document->save();
             $this->writeLines($document, $lines);
 

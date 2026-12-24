@@ -41,6 +41,11 @@
             <div class="muted">{{ $document->isEstimate() ? 'Date' : 'Issued' }}: {{ $document->issued_on?->toFormattedDateString() }}</div>
             @if ($document->isInvoice())
                 <div class="muted">Due: {{ $document->due_on?->toFormattedDateString() }}</div>
+                @if ($document->period_on)
+                    <div class="muted">Period: {{ $document->period_on->toFormattedDateString() }} to {{ $document->period_ends_on?->toFormattedDateString() }}</div>
+                @endif
+            @elseif ($document->isCreditNote())
+                <div class="muted">Credits invoice: {{ $document->creditedInvoice?->number }}</div>
             @else
                 <div class="muted">Valid until: {{ $document->expires_on?->toFormattedDateString() }}</div>
             @endif
@@ -48,7 +53,7 @@
     </tr>
 </table>
 
-<p style="margin-top: 20px"><span class="muted">Bill to</span><br>
+<p style="margin-top: 20px"><span class="muted">{{ $document->isCreditNote() ? 'Credit to' : 'Bill to' }}</span><br>
     <strong>{{ $customer['name'] ?? '' }}</strong><br>
     @if (! empty($customer['address']))<span class="pre">{{ $customer['address'] }}</span><br>@endif
     @if (! empty($customer['email'])){{ $customer['email'] }}@endif
@@ -76,7 +81,7 @@
     <tr><td>Subtotal</td><td class="num">{{ $document->money($document->subtotal_minor) }}</td></tr>
     @if ($document->discount_minor)<tr><td>Discount</td><td class="num">−{{ $document->money($document->discount_minor) }}</td></tr>@endif
     <tr><td>Tax</td><td class="num">{{ $document->money($document->tax_minor) }}</td></tr>
-    <tr class="grand"><td>Total ({{ $document->currency }})</td><td class="num">{{ $document->money($document->total_minor) }}</td></tr>
+    <tr class="grand"><td>{{ $document->isCreditNote() ? 'Total credit' : 'Total' }} ({{ $document->currency }})</td><td class="num">{{ $document->money($document->total_minor) }}</td></tr>
 </table>
 
 @if ($document->terms)

@@ -32,7 +32,7 @@ class DocumentController extends Controller
         $workspace = $current->workspace;
         $this->authorize('billing.prepare', $workspace);
         $document = $this->document($workspace, $document);
-        $document->load(['lines', 'payments.recorder:id,name', 'sourceEstimate:id,number', 'convertedInvoice:id,source_estimate_id,number,state', 'links']);
+        $document->load(['lines', 'payments.recorder:id,name', 'sourceEstimate:id,number', 'convertedInvoice:id,source_estimate_id,number,state', 'links', 'creditNotes', 'creditedInvoice', 'recurringInvoice:id,name']);
         $extraRows = max(1, min(20, (int) $request->query('rows', 1)));
         view()->share('currentDocumentKind', $document->kind);
 
@@ -41,7 +41,7 @@ class DocumentController extends Controller
             'document' => $document,
             'canManage' => $current->role->atLeast(Role::Manager),
             'today' => Document::today($workspace),
-            'products' => $document->isDraft() ? $workspace->products()->active()->orderBy('name')->get(['id', 'name', 'unit_minor']) : collect(),
+            'products' => $document->isDraft() ? $workspace->products()->active()->inCurrency($document->currency)->orderBy('name')->get(['id', 'name', 'unit_minor']) : collect(),
             'extraRows' => $extraRows,
             'deliveries' => Delivery::query()->where('workspace_id', $workspace->id)->where('kind', 'document')->where('subject_id', $document->id)->latest('id')->limit(10)->get(),
             'requestKey' => (string) Str::uuid(),
@@ -61,6 +61,7 @@ class DocumentController extends Controller
             'payment_days' => [Rule::requiredIf($document->isInvoice()), 'nullable', 'integer', 'min:0', 'max:365'],
             'terms' => ['nullable', 'string', 'max:2000'],
             'internal_note' => ['nullable', 'string', 'max:2000'],
+            'currency' => ['sometimes', 'required', Rule::in(array_keys(Money::CURRENCIES))],
         ]);
         $lines = LineInput::normalize($workspace, $request->input('lines'));
         $save->handle($request->user(), $document, $details, $lines);

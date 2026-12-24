@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
-    protected $fillable = ['name', 'email', 'address'];
+    protected $fillable = ['name', 'email', 'address', 'currency'];
 
     protected function casts(): array
     {
@@ -34,6 +34,12 @@ class Customer extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /** The currency new drafts for this customer start in: its own, or the workspace's default. */
+    public function billingCurrency(BillingProfile $profile): string
+    {
+        return $this->currency ?: $profile->currency;
     }
 
     /** The details a draft copies. */

@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Billing\BillingSettingsController;
+use App\Http\Controllers\Billing\CreditNoteController;
 use App\Http\Controllers\Billing\CustomerController;
 use App\Http\Controllers\Billing\DocumentController;
 use App\Http\Controllers\Billing\EstimateController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Billing\InvoiceController;
 use App\Http\Controllers\Billing\PaymentController;
 use App\Http\Controllers\Billing\ProductController;
 use App\Http\Controllers\Billing\PublicDocumentController;
+use App\Http\Controllers\Billing\RecurringInvoiceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\InstallController;
@@ -136,6 +138,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/invoices/{document}/issue', [InvoiceController::class, 'issue'])->whereNumber('document')->name('invoices.issue');
         Route::post('/invoices/{document}/void', [InvoiceController::class, 'void'])->whereNumber('document')->name('invoices.void');
         Route::post('/invoices/{document}/payments', [PaymentController::class, 'store'])->whereNumber('document')->name('invoices.payments.store');
+        Route::post('/invoices/{document}/credit-notes', [CreditNoteController::class, 'store'])->whereNumber('document')->name('invoices.credit-notes.store');
+        Route::post('/invoices/{document}/repeat', [RecurringInvoiceController::class, 'fromInvoice'])->whereNumber('document')->name('invoices.repeat');
+
+        Route::get('/recurring', [RecurringInvoiceController::class, 'index'])->name('recurring.index');
+        Route::post('/recurring', [RecurringInvoiceController::class, 'store'])->name('recurring.store');
+        Route::post('/recurring/run', [RecurringInvoiceController::class, 'run'])->name('recurring.run');
+        Route::get('/recurring/{schedule}', [RecurringInvoiceController::class, 'edit'])->whereNumber('schedule')->name('recurring.edit');
+        Route::put('/recurring/{schedule}', [RecurringInvoiceController::class, 'update'])->whereNumber('schedule')->name('recurring.update');
+        Route::post('/recurring/{schedule}/pause', [RecurringInvoiceController::class, 'pause'])->whereNumber('schedule')->name('recurring.pause');
+        Route::post('/recurring/{schedule}/resume', [RecurringInvoiceController::class, 'resume'])->whereNumber('schedule')->name('recurring.resume');
+        Route::post('/credit-notes/{document}/issue', [CreditNoteController::class, 'issue'])->whereNumber('document')->name('credit-notes.issue');
 
         Route::prefix('documents/{document}')->whereNumber('document')->name('documents.')->group(function () {
             Route::get('/', [DocumentController::class, 'show'])->name('show');

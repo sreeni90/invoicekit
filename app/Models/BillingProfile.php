@@ -10,7 +10,7 @@ class BillingProfile extends Model
 {
     protected $fillable = [
         'business_name', 'address', 'email', 'tax_id', 'currency', 'invoice_prefix',
-        'estimate_prefix', 'payment_days', 'estimate_days', 'default_terms',
+        'estimate_prefix', 'credit_note_prefix', 'payment_days', 'estimate_days', 'default_terms',
     ];
 
     protected function casts(): array
@@ -23,6 +23,16 @@ class BillingProfile extends Model
         return $this->belongsTo(Workspace::class);
     }
 
+    /** The number prefix for a document kind. */
+    public function prefixFor(string $kind): string
+    {
+        return match ($kind) {
+            Document::ESTIMATE => $this->estimate_prefix,
+            Document::CREDIT_NOTE => $this->credit_note_prefix ?: 'CN-',
+            default => $this->invoice_prefix,
+        };
+    }
+
     /** The profile to use for a workspace, with defaults when none was saved yet. */
     public static function for(Workspace $workspace): self
     {
@@ -32,6 +42,7 @@ class BillingProfile extends Model
             'currency' => 'USD',
             'invoice_prefix' => 'INV-',
             'estimate_prefix' => 'EST-',
+            'credit_note_prefix' => 'CN-',
             'payment_days' => 30,
             'estimate_days' => 30,
         ]);

@@ -6,7 +6,8 @@
     $links = [];
     if ($workspace) {
         $links[] = ['Overview', route('workspaces.show', $workspace->slug), request()->routeIs('workspaces.show')];
-        $links[] = ['Invoices', route('invoices.index', $workspace->slug), request()->routeIs('invoices.*') || (request()->routeIs('documents.*') && ($currentDocumentKind ?? null) === 'invoice')];
+        $links[] = ['Invoices', route('invoices.index', $workspace->slug), request()->routeIs('invoices.*') || request()->routeIs('credit-notes.*') || (request()->routeIs('documents.*') && in_array($currentDocumentKind ?? null, ['invoice', 'credit_note'], true))];
+        $links[] = ['Recurring', route('recurring.index', $workspace->slug), request()->routeIs('recurring.*')];
         $links[] = ['Estimates', route('estimates.index', $workspace->slug), request()->routeIs('estimates.*') || (request()->routeIs('documents.*') && ($currentDocumentKind ?? null) === 'estimate')];
         $links[] = ['Customers', route('customers.index', $workspace->slug), request()->routeIs('customers.*')];
         $links[] = ['Products', route('products.index', $workspace->slug), request()->routeIs('products.*')];

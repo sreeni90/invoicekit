@@ -9,15 +9,7 @@
                 <x-field name="business_name" label="Business name" :value="$profile->business_name" required maxlength="160" />
                 <x-field name="email" label="Billing email" type="email" :value="$profile->email" maxlength="254" help="Customers reply to this address." />
                 <x-field name="tax_id" label="Tax or registration number" :value="$profile->tax_id" maxlength="64" />
-                <div class="mb-4">
-                    <label for="field-currency" class="block text-sm font-medium">Currency</label>
-                    <select id="field-currency" name="currency" class="field-input" aria-describedby="field-currency-help">
-                        @foreach ($currencies as $code)
-                            <option value="{{ $code }}" @selected(old('currency', $profile->currency) === $code)>{{ $code }}</option>
-                        @endforeach
-                    </select>
-                    <p id="field-currency-help" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">One currency with two decimals. Existing documents keep theirs.</p>
-                </div>
+                <x-currency-select label="Default currency" :value="$profile->currency" help="For new customers and products. A customer or product can use another currency. Existing documents keep theirs." />
             </div>
             <div class="mb-4">
                 <label for="field-address" class="block text-sm font-medium">Business address</label>
@@ -41,6 +33,7 @@
             <div class="grid gap-x-4 sm:grid-cols-2">
                 <x-field name="invoice_prefix" label="Invoice number prefix" :value="$profile->invoice_prefix" required maxlength="12" help="For example INV- gives INV-0001. Numbers are never reused." />
                 <x-field name="estimate_prefix" label="Estimate number prefix" :value="$profile->estimate_prefix" required maxlength="12" />
+                <x-field name="credit_note_prefix" label="Credit note number prefix" :value="$profile->credit_note_prefix" required maxlength="12" help="Credit notes have their own series, for example CN-0001." />
                 <x-field name="payment_days" label="Days to pay an invoice" type="number" min="0" max="365" :value="$profile->payment_days" required help="The due date is the issue date plus this many days." />
                 <x-field name="estimate_days" label="Days an estimate stays valid" type="number" min="1" max="365" :value="$profile->estimate_days" required />
             </div>
@@ -56,7 +49,7 @@
             <h2 id="identity" class="mb-2 text-lg font-semibold">Business identity</h2>
             <dl class="grid gap-2 text-sm sm:grid-cols-2">
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Business name</dt><dd class="break-words">{{ $profile->business_name }}</dd></div>
-                <div><dt class="text-zinc-600 dark:text-zinc-400">Currency</dt><dd>{{ $profile->currency }}</dd></div>
+                <div><dt class="text-zinc-600 dark:text-zinc-400">Default currency</dt><dd>{{ $profile->currency }}</dd></div>
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Invoice numbers</dt><dd>{{ $profile->invoice_prefix }}0001</dd></div>
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Days to pay</dt><dd>{{ $profile->payment_days }}</dd></div>
             </dl>

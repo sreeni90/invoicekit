@@ -46,9 +46,9 @@ class EstimateController extends Controller
         $workspace = $current->workspace;
         $this->authorize('billing.prepare', $workspace);
         $request->validateWithBag('newDraft', ['expires_on' => ['nullable', 'date_format:Y-m-d']]);
-        [$customer, $lines] = $this->draftInput($request, $workspace);
+        [$customer, $lines, $currency] = $this->draftInput($request, $workspace);
 
-        $document = $create->handle($request->user(), $workspace, Document::ESTIMATE, $customer, $lines, $request->input('expires_on') ?: null);
+        $document = $create->handle($request->user(), $workspace, Document::ESTIMATE, $customer, $lines, $request->input('expires_on') ?: null, $currency);
 
         return $this->backTo($workspace, $document, 'Draft estimate created.');
     }

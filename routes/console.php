@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Invitation;
+use App\Support\Billing\RecurringRunner;
 use App\Support\Outbox;
 use App\Support\Scheduler;
 use Illuminate\Support\Facades\Artisan;
@@ -25,6 +26,12 @@ Artisan::command('invitations:purge {--days=30}', function () {
     $this->info("Removed {$count} expired or revoked invitations.");
 })->purpose('Remove old expired and revoked invitations');
 
+Artisan::command('invoicekit:recurring', function (RecurringRunner $runner) {
+    $count = $runner->all();
+    $this->info("Made {$count} invoices from recurring schedules.");
+})->purpose('Make the invoices that recurring schedules owe up to today');
+
 Schedule::command('starter:heartbeat')->everyMinute();
+Schedule::command('invoicekit:recurring')->hourly()->withoutOverlapping(30);
 Schedule::command('deliveries:retry')->everyMinute()->withoutOverlapping(10);
 Schedule::command('invitations:purge')->daily();

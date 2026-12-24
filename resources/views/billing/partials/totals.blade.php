@@ -4,7 +4,7 @@
         <dt>Subtotal</dt><dd class="text-right">{{ $document->money($document->subtotal_minor) }}</dd>
         <dt>Discount</dt><dd class="text-right">−{{ $document->money($document->discount_minor) }}</dd>
         <dt>Tax</dt><dd class="text-right">{{ $document->money($document->tax_minor) }}</dd>
-        <dt class="border-t border-zinc-300 pt-1 font-semibold dark:border-zinc-600">Total ({{ $document->currency }})</dt>
+        <dt class="border-t border-zinc-300 pt-1 font-semibold dark:border-zinc-600">{{ $document->isCreditNote() ? 'Total credit' : 'Total' }} ({{ $document->currency }})</dt>
         <dd class="border-t border-zinc-300 pt-1 text-right font-semibold dark:border-zinc-600">{{ $document->money($document->total_minor) }}</dd>
     </dl>
 </section>

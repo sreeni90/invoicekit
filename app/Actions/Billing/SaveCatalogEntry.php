@@ -2,6 +2,7 @@
 
 namespace App\Actions\Billing;
 
+use App\Models\BillingProfile;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\User;
@@ -26,6 +27,10 @@ class SaveCatalogEntry
     {
         $product ??= new Product;
         $product->fill($data);
+        // A new product without a currency is priced in the workspace's default currency.
+        if (! $product->exists && ! isset($data['currency'])) {
+            $product->currency = BillingProfile::for($workspace)->currency;
+        }
         $product->workspace_id = $workspace->getKey();
         $product->save();
         ActivityLogger::record($workspace, $actor, 'billing.product.saved', $product, ['name' => $product->name]);

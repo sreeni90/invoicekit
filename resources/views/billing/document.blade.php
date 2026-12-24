@@ -2,16 +2,23 @@
     use App\Support\Billing\Money;
     use App\Support\Billing\Percent;
     $isEstimate = $document->isEstimate();
-    $noun = $isEstimate ? 'estimate' : 'invoice';
+    $isCredit = $document->isCreditNote();
+    $noun = strtolower($document->kindLabel());
     $party = $document->party_snapshot;
     $customer = $party['customer'] ?? $document->customer_snapshot;
     $status = $document->statusLabel($today);
 @endphp
 <x-layouts.app :title="$document->title()">
     <p class="mb-4 text-sm">
-        <a class="link" href="{{ $isEstimate ? route('estimates.index', $workspace->slug) : route('invoices.index', $workspace->slug) }}">All {{ $noun }}s</a>
+        <a class="link" href="{{ $isEstimate ? route('estimates.index', $workspace->slug) : route('invoices.index', [$workspace->slug] + ($isCredit ? ['status' => 'credit_notes'] : [])) }}">All {{ $noun }}s</a>
         @if ($document->sourceEstimate)
             · From estimate <a class="link" href="{{ route('documents.show', [$workspace->slug, $document->sourceEstimate->id]) }}">{{ $document->sourceEstimate->number }}</a>
+        @endif
+        @if ($document->creditedInvoice)
+            · Credits invoice <a class="link" href="{{ route('documents.show', [$workspace->slug, $document->creditedInvoice->id]) }}">{{ $document->creditedInvoice->number }}</a>
+        @endif
+        @if ($document->recurringInvoice)
+            · Made by the recurring invoice <a class="link" href="{{ route('recurring.edit', [$workspace->slug, $document->recurringInvoice->id]) }}">{{ $document->recurringInvoice->name }}</a>
         @endif
     </p>
 
@@ -30,6 +37,9 @@
             <div><dt class="text-zinc-600 dark:text-zinc-400">Total</dt><dd class="font-semibold">{{ $document->money($document->total_minor) }}</dd></div>
             @if ($document->isIssued())
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Open balance</dt><dd class="font-semibold">{{ $document->money($document->balanceMinor()) }}</dd></div>
+                @if ($document->creditedMinor() > 0)
+                    <div><dt class="text-zinc-600 dark:text-zinc-400">Credited</dt><dd>{{ $document->money($document->creditedMinor()) }}</dd></div>
+                @endif
             @elseif ($isEstimate)
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Valid until</dt><dd>{{ $document->expires_on?->toFormattedDateString() ?? 'Not set' }}</dd></div>
             @endif
@@ -38,6 +48,9 @@
             @endif
             @if ($document->due_on)
                 <div><dt class="text-zinc-600 dark:text-zinc-400">Due</dt><dd>{{ $document->due_on->toFormattedDateString() }}</dd></div>
+            @endif
+            @if ($document->period_on)
+                <div class="sm:col-span-2"><dt class="text-zinc-600 dark:text-zinc-400">Period</dt><dd>{{ $document->period_on->toFormattedDateString() }} to {{ $document->period_ends_on?->toFormattedDateString() }}</dd></div>
             @endif
             @if ($document->responded_on)
                 <div class="sm:col-span-2"><dt class="text-zinc-600 dark:text-zinc-400">Customer {{ $document->state }}</dt><dd class="break-words">{{ $document->responded_on->toFormattedDateString() }}@if ($document->response_note): {{ $document->response_note }}@endif</dd></div>
@@ -61,41 +74,23 @@
             <div class="grid gap-x-4 sm:grid-cols-2">
                 @if ($isEstimate)
                     <x-field name="expires_on" label="Valid until" type="date" :value="$document->expires_on?->toDateString()" required />
-                @else
+                @elseif ($document->isInvoice())
                     <x-field name="payment_days" label="Days to pay" type="number" min="0" max="365" :value="$document->payment_days" required help="The due date is set when the invoice is issued." />
                 @endif
+                @unless ($document->isCreditNote())
+                    <x-currency-select :value="$document->currency" help="Line prices are kept as entered. Changing the currency does not convert them." />
+                @endunless
             </div>
 
             <fieldset class="mb-4 min-w-0">
                 <legend class="mb-2 font-semibold">Lines</legend>
-                @php($rows = $document->lines->map(fn ($l) => [
-                    'product_id' => $l->product_id, 'description' => $l->description, 'quantity' => (string) $l->quantity,
-                    'unit' => Money::decimal($l->unit_minor), 'discount' => Percent::format($l->discount_bps), 'tax' => Percent::format($l->tax_bps), 'line' => $l,
-                ])->values()->all())
-                @php($oldLines = $errors->any() ? old('lines') : null)
-                @php($count = is_array($oldLines) ? max(count($oldLines), 1) : count($rows) + $extraRows)
-                @for ($i = 0; $i < $count; $i++)
-                    @php($row = is_array($oldLines) ? ($oldLines[$i] ?? []) : ($rows[$i] ?? ['quantity' => '1']))
-                    <div class="mb-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
-                        <p class="mb-2 text-sm font-medium">Line {{ $i + 1 }}@if (! is_array($oldLines) && isset($rows[$i])) · {{ $document->money($rows[$i]['line']->total_minor) }} @endif</p>
-                        <input type="hidden" name="lines[{{ $i }}][product_id]" value="{{ $row['product_id'] ?? '' }}">
-                        <div class="grid gap-x-3 sm:grid-cols-6">
-                            @foreach ([['description', 'Description', 'sm:col-span-6', 'text'], ['quantity', 'Quantity', 'sm:col-span-1', 'numeric'], ['unit', 'Unit price', 'sm:col-span-2', 'decimal'], ['discount', 'Discount %', 'sm:col-span-1', 'decimal'], ['tax', 'Tax %', 'sm:col-span-2', 'decimal']] as [$field, $label, $span, $mode])
-                                @php($id = "lines-$i-$field")
-                                @php($error = $errors->first("lines.$i.$field"))
-                                <div class="mb-2 {{ $span }}">
-                                    <label for="{{ $id }}" class="block text-sm">{{ $label }}</label>
-                                    <input id="{{ $id }}" name="lines[{{ $i }}][{{ $field }}]" value="{{ $row[$field] ?? '' }}" inputmode="{{ $mode }}" class="field-input" @if ($field === 'description') maxlength="500" @endif @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
-                                    @if ($error) <p id="{{ $id }}-error" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $error }}</p> @endif
-                                </div>
-                            @endforeach
-                        </div>
-                        @if (! is_array($oldLines) && isset($rows[$i]))
-                            <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="lines[{{ $i }}][remove]" value="1"> Remove this line</label>
-                        @endif
-                    </div>
-                @endfor
-                @if ($errors->has('lines')) <p class="text-sm text-red-700 dark:text-red-300">{{ $errors->first('lines') }}</p> @endif
+                @include('billing.partials.line-rows', [
+                    'rows' => $document->lines->map(fn ($l) => [
+                        'product_id' => $l->product_id, 'description' => $l->description, 'quantity' => (string) $l->quantity,
+                        'unit' => Money::decimal($l->unit_minor), 'discount' => Percent::format($l->discount_bps), 'tax' => Percent::format($l->tax_bps),
+                        'total' => $document->money($l->total_minor),
+                    ])->values()->all(),
+                ])
                 <p class="text-sm"><a class="link" href="{{ route('documents.show', [$workspace->slug, $document->id, 'rows' => min(20, $extraRows + 3)]) }}">Show more empty lines</a></p>
             </fieldset>
 
@@ -115,7 +110,12 @@
         @include('billing.partials.totals')
 
         <div class="mb-6 grid gap-6 sm:grid-cols-2">
-            @if ($products->isNotEmpty())
+            @if ($products->isEmpty())
+                <section class="card" aria-labelledby="catalog">
+                    <h2 id="catalog" class="mb-1 text-lg font-semibold">Add from the catalog</h2>
+                    <p class="text-sm text-zinc-700 dark:text-zinc-300">No active product is priced in {{ $document->currency }}. Add one on the <a class="link" href="{{ route('products.index', $workspace->slug) }}">Products</a> page, or type the line above.</p>
+                </section>
+            @else
                 <form method="POST" action="{{ route('documents.lines.store', [$workspace->slug, $document->id]) }}" class="card">
                     @csrf
                     <h2 class="mb-3 text-lg font-semibold">Add from the catalog</h2>
@@ -141,15 +141,18 @@
         </div>
 
         <section class="card mb-6" aria-labelledby="issue">
-            <h2 id="issue" class="mb-1 text-lg font-semibold">{{ $isEstimate ? 'Send the estimate' : 'Issue the invoice' }}</h2>
+            <h2 id="issue" class="mb-1 text-lg font-semibold">{{ match (true) { $isEstimate => 'Send the estimate', $isCredit => 'Issue the credit note', default => 'Issue the invoice' } }}</h2>
+            @if ($isCredit && $document->creditedInvoice)
+                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">Invoice {{ $document->creditedInvoice->number }} has {{ $document->creditedInvoice->money($document->creditedInvoice->balanceMinor()) }} open. A credit note can cover at most that. It lowers what the customer owes; money already paid is not refunded here.</p>
+            @endif
             @if ($canManage)
-                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">{{ $isEstimate ? 'Gives the estimate its number and freezes it. Email it or share a link afterwards.' : 'Gives the invoice its permanent number, sets the due date and freezes the business, customer and amounts. Save the draft first.' }}</p>
-                <form method="POST" action="{{ $isEstimate ? route('estimates.send', [$workspace->slug, $document->id]) : route('invoices.issue', [$workspace->slug, $document->id]) }}">
+                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">{{ match (true) { $isEstimate => 'Gives the estimate its number and freezes it. Email it or share a link afterwards.', $isCredit => 'Gives the credit note its own number and freezes it. Save the draft first.', default => 'Gives the invoice its permanent number, sets the due date and freezes the business, customer and amounts. Save the draft first.' } }}</p>
+                <form method="POST" action="{{ match (true) { $isEstimate => route('estimates.send', [$workspace->slug, $document->id]), $isCredit => route('credit-notes.issue', [$workspace->slug, $document->id]), default => route('invoices.issue', [$workspace->slug, $document->id]) } }}">
                     @csrf
-                    <button class="btn-primary">{{ $isEstimate ? 'Mark as sent' : 'Issue invoice' }}</button>
+                    <button class="btn-primary">{{ match (true) { $isEstimate => 'Mark as sent', $isCredit => 'Issue credit note', default => 'Issue invoice' } }}</button>
                 </form>
             @else
-                <p class="text-sm text-zinc-700 dark:text-zinc-300">A manager {{ $isEstimate ? 'sends estimates' : 'issues invoices' }}. Save the draft when it is ready.</p>
+                <p class="text-sm text-zinc-700 dark:text-zinc-300">A manager {{ match (true) { $isEstimate => 'sends estimates', $isCredit => 'issues credit notes', default => 'issues invoices' } }}. Save the draft when it is ready.</p>
             @endif
         </section>
     @else
@@ -221,7 +224,7 @@
                     @endforeach
                 </ul>
             @endif
-            <p class="mt-3 text-sm">Paid {{ $document->money($document->paidMinor()) }} of {{ $document->money($document->total_minor) }}. Open balance <strong>{{ $document->money($document->balanceMinor()) }}</strong>.</p>
+            <p class="mt-3 text-sm">Paid {{ $document->money($document->paidMinor()) }}@if ($document->creditedMinor() > 0), credited {{ $document->money($document->creditedMinor()) }},@endif of {{ $document->money($document->total_minor) }}. Open balance <strong>{{ $document->money($document->balanceMinor()) }}</strong>.</p>
 
             @if ($canManage && $document->isIssued() && $document->balanceMinor() > 0)
                 <form method="POST" action="{{ route('invoices.payments.store', [$workspace->slug, $document->id]) }}" class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-700">
@@ -238,7 +241,39 @@
             @endif
         </section>
 
-        @if ($canManage && $document->isIssued() && $document->payments->isEmpty())
+        <section class="card mb-6" aria-labelledby="credit-notes">
+            <h2 id="credit-notes" class="mb-1 text-lg font-semibold">Credit notes</h2>
+            @if ($document->creditNotes->isEmpty())
+                <p class="mb-3 text-sm">No credit notes.</p>
+            @else
+                <ul class="mb-3 divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @foreach ($document->creditNotes as $note)
+                        <li class="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+                            <a class="link" href="{{ route('documents.show', [$workspace->slug, $note->id]) }}">{{ $note->number ?? 'Draft credit note #'.$note->id }}</a>
+                            <span>{{ $note->money($note->total_minor) }} · {{ ucfirst($note->state) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($document->isIssued() && $document->balanceMinor() > 0)
+                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">A credit note lowers what the customer owes on this invoice, for example for a returned item or a price agreed after issue. It has its own number. The invoice itself never changes.</p>
+                <form method="POST" action="{{ route('invoices.credit-notes.store', [$workspace->slug, $document->id]) }}">
+                    @csrf
+                    <button class="btn-secondary">Write a credit note</button>
+                </form>
+            @endif
+        </section>
+
+        @if ($canManage && ! $document->recurring_invoice_id && $document->state !== \App\Models\Document::VOID)
+            <form method="POST" action="{{ route('invoices.repeat', [$workspace->slug, $document->id]) }}" class="card mb-6">
+                @csrf
+                <h2 class="mb-1 text-lg font-semibold">Repeat this invoice</h2>
+                <p class="mb-3 text-sm text-zinc-700 dark:text-zinc-300">Makes a paused monthly schedule with these lines, starting a month after this invoice. Nothing is made until you check it and resume it.</p>
+                <button class="btn-secondary">Repeat monthly</button>
+            </form>
+        @endif
+
+        @if ($canManage && $document->isIssued() && $document->payments->isEmpty() && $document->creditNotes->where('state', \App\Models\Document::ISSUED)->isEmpty())
             <form method="POST" action="{{ route('invoices.void', [$workspace->slug, $document->id]) }}" class="card mb-6">
                 @csrf
                 <h2 class="mb-1 text-lg font-semibold">Void this invoice</h2>

@@ -110,7 +110,8 @@ class BillingIsolationTest extends TestCase
         $evil = [
             'state' => 'issued', 'number' => 'INV-9999', 'total_minor' => 1, 'subtotal_minor' => 1, 'tax_minor' => 0,
             'workspace_id' => $other->id, 'kind' => 'estimate', 'party_snapshot' => ['x' => 1], 'customer_snapshot' => ['name' => 'Evil'],
-            'currency' => 'EUR', 'source_estimate_id' => 1, 'issued_by' => $member->id, 'created_by' => 1, 'role' => 'owner',
+            // Since 0.2.0 a draft's currency is an editable field, so it is not part of this list.
+            'source_estimate_id' => 1, 'issued_by' => $member->id, 'created_by' => 1, 'role' => 'owner',
             'voided_at' => now()->toDateTimeString(), 'due_on' => '2000-01-01',
         ];
 

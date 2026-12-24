@@ -22,11 +22,18 @@
                     <dd class="whitespace-pre-line break-words">{{ $business['name'] ?? '' }}@if (! empty($business['address']))
 {{ $business['address'] }}@endif @if (! empty($business['email']))
 {{ $business['email'] }}@endif</dd></div>
-                <div class="min-w-0"><dt class="text-zinc-600 dark:text-zinc-400">Bill to</dt>
+                <div class="min-w-0"><dt class="text-zinc-600 dark:text-zinc-400">{{ $document->isCreditNote() ? 'Credit to' : 'Bill to' }}</dt>
                     <dd class="whitespace-pre-line break-words">{{ $customer['name'] ?? '' }}@if (! empty($customer['address']))
 {{ $customer['address'] }}@endif</dd></div>
                 <div><dt class="text-zinc-600 dark:text-zinc-400">{{ $document->isEstimate() ? 'Date' : 'Issued' }}</dt><dd>{{ $document->issued_on?->toFormattedDateString() }}</dd></div>
-                <div><dt class="text-zinc-600 dark:text-zinc-400">{{ $document->isEstimate() ? 'Valid until' : 'Due' }}</dt><dd>{{ ($document->isEstimate() ? $document->expires_on : $document->due_on)?->toFormattedDateString() }}</dd></div>
+                @if ($document->isCreditNote())
+                    <div><dt class="text-zinc-600 dark:text-zinc-400">Credits invoice</dt><dd>{{ $document->creditedInvoice?->number }}</dd></div>
+                @else
+                    <div><dt class="text-zinc-600 dark:text-zinc-400">{{ $document->isEstimate() ? 'Valid until' : 'Due' }}</dt><dd>{{ ($document->isEstimate() ? $document->expires_on : $document->due_on)?->toFormattedDateString() }}</dd></div>
+                @endif
+                @if ($document->period_on)
+                    <div class="sm:col-span-2"><dt class="text-zinc-600 dark:text-zinc-400">Period</dt><dd>{{ $document->period_on->toFormattedDateString() }} to {{ $document->period_ends_on?->toFormattedDateString() }}</dd></div>
+                @endif
             </dl>
         </section>
 

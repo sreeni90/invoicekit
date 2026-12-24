@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Product extends Model
 {
-    protected $fillable = ['name', 'unit_minor', 'tax_bps'];
+    protected $fillable = ['name', 'unit_minor', 'currency', 'tax_bps'];
 
     protected function casts(): array
     {
@@ -23,6 +23,11 @@ class Product extends Model
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('archived_at');
+    }
+
+    public function scopeInCurrency(Builder $query, string $currency): void
+    {
+        $query->where('currency', $currency);
     }
 
     public function isArchived(): bool

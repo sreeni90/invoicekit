@@ -6,6 +6,7 @@
             <div class="grid gap-x-4 sm:grid-cols-2">
                 <x-field name="name" label="Billing name" id="new-customer-name" bag="newCustomer" required maxlength="160" />
                 <x-field name="email" label="Billing email" id="new-customer-email" type="email" bag="newCustomer" maxlength="254" />
+                <x-currency-select id="new-customer-currency" bag="newCustomer" label="Billing currency" :empty-label="'Workspace default ('.$defaultCurrency.')'" help="New drafts for this customer start in this currency." />
             </div>
             @php($addressError = $errors->newCustomer->first('address'))
             <div class="mb-4">
@@ -27,7 +28,7 @@
                 @foreach ($customers as $customer)
                     <li class="py-3">
                         <a class="link break-words" href="{{ route('customers.edit', [$workspace->slug, $customer->id]) }}">{{ $customer->name }}</a>
-                        @if ($customer->email)<p class="break-all text-sm text-zinc-600 dark:text-zinc-400">{{ $customer->email }}</p>@endif
+                        @if ($customer->email || $customer->currency)<p class="break-all text-sm text-zinc-600 dark:text-zinc-400">{{ $customer->email }}@if ($customer->email && $customer->currency) · @endif{{ $customer->currency ? 'Billed in '.$customer->currency : '' }}</p>@endif
                     </li>
                 @endforeach
             </ul>

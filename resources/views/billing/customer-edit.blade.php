@@ -7,6 +7,7 @@
         <div class="grid gap-x-4 sm:grid-cols-2">
             <x-field name="name" label="Billing name" :value="$customer->name" required maxlength="160" />
             <x-field name="email" label="Billing email" type="email" :value="$customer->email" maxlength="254" />
+            <x-currency-select label="Billing currency" :value="$customer->currency" :empty-label="'Workspace default ('.$defaultCurrency.')'" help="New drafts and recurring invoices for this customer start in this currency. Existing documents keep theirs." />
         </div>
         <div class="mb-4">
             <label for="field-address" class="block text-sm font-medium">Billing address</label>

@@ -22,7 +22,7 @@ class IssueInvoice
     use LocksDocument;
 
     /** @return array{0: Document, 1: bool} the invoice, and whether this call issued it */
-    public function handle(User $actor, Document $document): array
+    public function handle(?User $actor, Document $document): array
     {
         return DB::transaction(function () use ($actor, $document) {
             $document = $this->lock($document);
@@ -45,7 +45,7 @@ class IssueInvoice
                 'party_snapshot' => PartySnapshot::capture($workspace, $document),
                 'issued_on' => $today,
                 'due_on' => Carbon::parse($today)->addDays($document->payment_days)->toDateString(),
-                'issued_by' => $actor->getKey(),
+                'issued_by' => $actor?->getKey(), // null when a recurring invoice issued it
             ])->save();
 
             ActivityLogger::record($workspace, $actor, 'billing.invoice.issued', $document, ['number' => $number]);

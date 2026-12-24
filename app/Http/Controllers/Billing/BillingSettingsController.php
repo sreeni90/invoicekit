@@ -42,6 +42,7 @@ class BillingSettingsController extends Controller
             'currency' => ['required', Rule::in(array_keys(Money::CURRENCIES))],
             'invoice_prefix' => ['required', 'string', 'max:12', 'regex:/^[A-Za-z0-9\/._-]+$/'],
             'estimate_prefix' => ['required', 'string', 'max:12', 'regex:/^[A-Za-z0-9\/._-]+$/'],
+            'credit_note_prefix' => ['sometimes', 'required', 'string', 'max:12', 'regex:/^[A-Za-z0-9\/._-]+$/'],
             'payment_days' => ['required', 'integer', 'min:0', 'max:365'],
             'estimate_days' => ['required', 'integer', 'min:1', 'max:365'],
             'default_terms' => ['nullable', 'string', 'max:2000'],
@@ -50,6 +51,7 @@ class BillingSettingsController extends Controller
         ], [
             'invoice_prefix.regex' => 'Use letters, numbers, dashes, dots, underscores or slashes in the invoice prefix.',
             'estimate_prefix.regex' => 'Use letters, numbers, dashes, dots, underscores or slashes in the estimate prefix.',
+            'credit_note_prefix.regex' => 'Use letters, numbers, dashes, dots, underscores or slashes in the credit note prefix.',
         ]);
 
         $save->handle($request->user(), $workspace, collect($data)->except(['logo', 'remove_logo'])->all(), $request->file('logo'), $request->boolean('remove_logo'));

@@ -3,15 +3,19 @@
 namespace Tests\Concerns;
 
 use App\Actions\Billing\ConvertEstimate;
+use App\Actions\Billing\CreateCreditNote;
 use App\Actions\Billing\CreateDraft;
 use App\Actions\Billing\IssueInvoice;
 use App\Actions\Billing\RecordEstimateResponse;
 use App\Actions\Billing\SaveBillingProfile;
 use App\Actions\Billing\SaveCatalogEntry;
+use App\Actions\Billing\SaveDraft;
+use App\Actions\Billing\SaveRecurringInvoice;
 use App\Actions\Billing\SendEstimate;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Product;
+use App\Models\RecurringInvoice;
 use App\Models\Workspace;
 
 /** Builds the handbook fixture: 2 × $125.00, 10% off, 8% tax = $243.00. */
@@ -67,6 +71,29 @@ trait BuildsBilling
         [$invoice] = app(ConvertEstimate::class)->handle($estimate->workspace->owner, $estimate);
 
         return $invoice;
+    }
+
+    /** A draft credit note against $invoice whose lines are replaced by one untaxed line for $amountMinor. */
+    protected function creditNoteDraft(Document $invoice, ?int $amountMinor = null): Document
+    {
+        $note = app(CreateCreditNote::class)->handle($invoice->workspace->owner, $invoice);
+        if ($amountMinor !== null) {
+            $note = app(SaveDraft::class)->handle($invoice->workspace->owner, $note, [], [
+                ['product_id' => null, 'description' => 'Credit', 'quantity' => 1, 'unit_minor' => $amountMinor, 'discount_bps' => 0, 'tax_bps' => 0],
+            ]);
+        }
+
+        return $note;
+    }
+
+    /** A monthly recurring invoice with the designer line, first due on $nextOn. */
+    protected function recurring(Workspace $workspace, string $nextOn, array $overrides = [], ?Customer $customer = null): RecurringInvoice
+    {
+        return app(SaveRecurringInvoice::class)->handle($workspace->owner, $workspace, $customer ?? $this->customer($workspace), $overrides + [
+            'name' => 'Monthly retainer', 'currency' => 'USD', 'interval_unit' => 'month', 'interval_count' => 1,
+            'next_on' => $nextOn, 'ends_on' => null, 'max_count' => null, 'mode' => RecurringInvoice::DRAFT,
+            'email_customer' => false, 'payment_days' => 14, 'terms' => 'Monthly terms', 'internal_note' => null,
+        ], [$this->designerLine()]);
     }
 
     protected function key(string $suffix = '1'): string

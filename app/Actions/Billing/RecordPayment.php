@@ -13,8 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Post a payment against an issued invoice. The invoice row is locked while
- * the open balance is checked, so two payments can never together exceed
- * it, and the form's request key makes a retried submission a no-op.
+ * the open balance is checked, so two payments (or a payment and a credit
+ * note) can never together exceed it, and the form's request key makes a retried submission a no-op.
  */
 class RecordPayment
 {
@@ -39,7 +39,8 @@ class RecordPayment
                     throw ValidationException::withMessages(['amount' => 'Enter an amount above zero.']);
                 }
 
-                $balance = $document->total_minor - (int) $document->payments()->sum('amount_minor');
+                // Issued credit notes lower what is owed; they lock this same row when issued.
+                $balance = $document->balanceMinor();
                 if ($amountMinor > $balance) {
                     throw ValidationException::withMessages(['amount' => $balance > 0
                         ? 'This payment would overpay the invoice. The open balance is '.Money::format($balance, $document->currency).'.'

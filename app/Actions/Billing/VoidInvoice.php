@@ -8,7 +8,7 @@ use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Void an issued invoice that has no payments. Its number stays used. */
+/** Void an issued invoice that has no payments or issued credit notes. Its number stays used. */
 class VoidInvoice
 {
     use LocksDocument;
@@ -23,6 +23,9 @@ class VoidInvoice
             }
             if ($document->payments()->exists()) {
                 throw ValidationException::withMessages(['reason' => 'This invoice has payments, so it cannot be voided.']);
+            }
+            if ($document->creditNotes()->where('state', Document::ISSUED)->exists()) {
+                throw ValidationException::withMessages(['reason' => 'This invoice has an issued credit note, so it cannot be voided.']);
             }
 
             $document->forceFill(['state' => Document::VOID, 'voided_at' => now(), 'void_reason' => $reason])->save();

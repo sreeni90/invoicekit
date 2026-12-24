@@ -3,11 +3,14 @@
 namespace Tests\Feature\Billing;
 
 use App\Actions\Billing\ConvertEstimate;
+use App\Actions\Billing\IssueCreditNote;
 use App\Actions\Billing\IssueInvoice;
 use App\Actions\Billing\RecordPayment;
+use App\Actions\Billing\RunRecurringInvoice;
 use App\Models\Document;
 use App\Models\NumberSequence;
 use App\Models\Payment;
+use App\Models\RecurringInvoice;
 use App\Models\User;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
@@ -151,6 +154,50 @@ class ConcurrencyTest extends TestCase
 
         $invoiceId = Document::query()->where('source_estimate_id', $estimate->id)->sole()->id;
         $this->assertSame(['created '.$invoiceId, 'found '.$invoiceId], $outcomes);
+    }
+
+    /** A credit note and a payment against the same open balance at once: together they never exceed it. */
+    public function test_a_credit_note_and_a_payment_at_once_cannot_overpay(): void
+    {
+        $workspace = $this->billingWorkspace();
+        $invoice = $this->issuedInvoice($workspace);
+        $note = $this->creditNoteDraft($invoice, 20000);
+        $owner = $workspace->owner;
+
+        $outcomes = $this->race('documents', $invoice->id, 2, function (int $i) use ($owner, $invoice, $note) {
+            try {
+                if ($i === 0) {
+                    app(IssueCreditNote::class)->handle(User::query()->findOrFail($owner->id), Document::query()->findOrFail($note->id));
+
+                    return 'credited';
+                }
+                app(RecordPayment::class)->handle(User::query()->findOrFail($owner->id), Document::query()->findOrFail($invoice->id), 20000, Carbon::today()->toDateString(), null, 'race-key-credit-000000');
+
+                return 'paid';
+            } catch (ValidationException) {
+                return 'refused';
+            }
+        });
+
+        $this->assertContains($outcomes, [['credited', 'refused'], ['paid', 'refused']]);
+        $invoice->refresh();
+        $this->assertSame(4300, $invoice->balanceMinor());
+        $this->assertSame(20000, $invoice->paidMinor() + $invoice->creditedMinor());
+    }
+
+    /** A recurring schedule run by cron and a page visit at the same moment makes one invoice for the period. */
+    public function test_two_runs_of_one_schedule_at_once_make_one_invoice(): void
+    {
+        $workspace = $this->billingWorkspace();
+        $schedule = $this->recurring($workspace, Document::today($workspace), ['mode' => RecurringInvoice::ISSUE]);
+
+        $outcomes = $this->race('recurring_invoices', $schedule->id, 2, function () use ($schedule) {
+            return (string) count(app(RunRecurringInvoice::class)->handle(RecurringInvoice::query()->findOrFail($schedule->id)));
+        });
+
+        $this->assertSame(['0', '1'], $outcomes);
+        $this->assertSame(1, Document::query()->where('recurring_invoice_id', $schedule->id)->count());
+        $this->assertSame(['INV-0001', 1], [Document::query()->where('recurring_invoice_id', $schedule->id)->value('number'), $schedule->refresh()->generated_count]);
     }
 
     /**

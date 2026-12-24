@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 class SendDocument
 {
     /** @return array{0: Delivery, 1: bool} */
-    public function handle(User $actor, Document $document, string $recipient, string $requestKey): array
+    public function handle(?User $actor, Document $document, string $recipient, string $requestKey): array
     {
         if (! $document->isFrozen() || $document->state === Document::VOID) {
             throw ValidationException::withMessages(['recipient' => 'Only a sent estimate or an issued invoice can be emailed.']);

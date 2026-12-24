@@ -5,6 +5,11 @@ Hello {!! $customer['name'] ?? '' !!},
 Total: {!! $document->money($document->total_minor) !!}
 @if ($document->isInvoice())
 Due: {!! $document->due_on?->toFormattedDateString() !!}
+@if ($document->period_on)
+Period: {!! $document->period_on->toFormattedDateString() !!} to {!! $document->period_ends_on?->toFormattedDateString() !!}
+@endif
+@elseif ($document->isCreditNote())
+Credits invoice: {!! $document->creditedInvoice?->number !!}
 @else
 Valid until: {!! $document->expires_on?->toFormattedDateString() !!}
 @endif
