@@ -15,6 +15,13 @@
         "/w/{ws}/documents/2",
         "/w/{ws}/documents/3",
         "/w/{ws}/documents/1",
+        "/w/{ws}/documents/4",
+        "/w/{ws}/documents/5",
+        "/w/{ws}/documents/6",
+        "/w/{ws}/invoices?status=credit_notes",
+        "/w/{ws}/recurring",
+        "/w/{ws}/recurring/1",
+        "/w/{ws}/recurring/2",
         "/w/{ws}/estimates",
         "/w/{ws}/customers",
         "/w/{ws}/products",
@@ -35,7 +42,7 @@
         "/billing/logo$",
         "[?&]rows="
     ],
-    "maxPages": 45,
+    "maxPages": 60,
     "errorForms": [
         {
             "name": "sign in with a wrong password",
@@ -118,6 +125,15 @@
             "fields": {
                 "#payment-amount": "9999.00"
             }
+        },
+        {
+            "name": "recurring invoice limited to zero invoices",
+            "path": "/w/{ws}/recurring/1",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-max_count": "0"
+            }
         }
     ],
     "keyScreens": [
@@ -190,6 +206,31 @@
             "name": "payment-error",
             "match": "^/w/[^/]+/documents/2-error$",
             "label": "Payment that would overpay"
+        },
+        {
+            "name": "credit-note",
+            "match": "^/w/[^/]+/documents/4$",
+            "label": "Issued credit note against invoice INV-0001"
+        },
+        {
+            "name": "euro-draft",
+            "match": "^/w/[^/]+/documents/5$",
+            "label": "Draft invoice in euros"
+        },
+        {
+            "name": "recurring",
+            "match": "^/w/[^/]+/recurring$",
+            "label": "Recurring invoices"
+        },
+        {
+            "name": "recurring-edit",
+            "match": "^/w/[^/]+/recurring/1$",
+            "label": "Recurring invoice schedule and lines"
+        },
+        {
+            "name": "recurring-error",
+            "match": "^/w/[^/]+/recurring/1-error$",
+            "label": "Recurring invoice with a bad count"
         }
     ],
     "guestCrawl": [

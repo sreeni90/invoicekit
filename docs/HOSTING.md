@@ -38,6 +38,7 @@ Use the panel's actual PHP binary and path. If the panel has separate time field
 | --- | --- | --- |
 | Email retries | Every minute, bounded batches (`deliveries:retry`). | Owners see "Email not sent yet" and can press **Retry**. |
 | Expired invitations | Removed daily after 30 days (`invitations:purge`). | Still refused on every request; rows stay until removed. |
+| Recurring invoices | Every hour, catching up missed periods in order (`invoicekit:recurring`). | Made after the page is sent when someone opens **Invoices** or **Recurring** (at most every ten minutes per workspace), or when a manager presses **Make due invoices now**. |
 | Heartbeat | Recorded every minute (`starter:heartbeat`). | Dashboard and **Installation** say scheduled tasks are not running. |
 
 On a five-minute plan everything still works; retries just happen less often.

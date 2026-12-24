@@ -6,6 +6,7 @@ Keep the current release available until the new one passes its checks. Never re
 
 | Upgrading to | From |
 | --- | --- |
+| 0.2.0 | 0.1.0. One migration adds the `recurring_invoices` table, a currency column on customers (empty, meaning the workspace default) and on products (filled with each workspace's billing currency), the credit note prefix (`CN-`), and four columns on documents; it also widens `documents.kind`. Existing documents keep their currency and numbers. With cron, `invoicekit:recurring` runs hourly on its own. Rolling the migration back deletes credit notes. |
 | 0.1.0 | First release; there is nothing to upgrade from yet. |
 
 Each release lists here which earlier versions it accepts.

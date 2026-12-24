@@ -1,6 +1,38 @@
 # Checks
 
-Results of the InvoiceKit product cases (A08-T01 to A08-T06) and the shared release cases (S-T01 to S-T10) for InvoiceKit 0.1.0. The starter's own run is recorded in its repository.
+Results of the InvoiceKit product cases (A08-T01 to A08-T06) and the shared release cases (S-T01 to S-T10) for InvoiceKit 0.1.0, and the checks for the 0.2.0 recurring invoices, credit notes and multi-currency. The starter's own run is recorded in its repository.
+
+## Run of 24 December 2026, InvoiceKit 0.2.0 (recurring invoices, credit notes, multi-currency)
+
+Environment: Laravel 13.49.0, PHP 8.3.6, MariaDB 10.11.14 and SQLite. The automated suite (189 tests) passed on MariaDB 10.11, including the seven two-process race tests; on SQLite 180 pass and 9 are skipped by design (the race tests and two installer tests need MySQL or MariaDB). A 0.1.0 MariaDB database with the demo data, its billing currency switched to EUR, was migrated to 0.2.0 (products took EUR, balances unchanged), rolled back and migrated again; the same round trip ran on SQLite.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Drafts start in the customer's currency, or the one chosen | Pass | `MultiCurrencyTest::test_new_drafts_use_the_customers_currency_unless_another_is_chosen`: a default customer gets USD, a EUR customer EUR, an explicit GBP wins; an unknown code is refused. |
+| Prices never cross currencies | Pass | `test_products_are_priced_in_one_currency_and_never_cross_currencies`: a USD product cannot start or join a EUR draft (form and action both refuse), the draft lists only EUR products. |
+| A draft's currency can change; issued documents keep theirs | Pass | `test_changing_a_drafts_currency_keeps_the_line_prices_and_issued_documents_keep_theirs`: line prices are kept as typed (₹243.00); an issued invoice refuses the change and its PDF shows INR. |
+| Open balances per currency, never added | Pass | `test_open_balances_are_shown_per_currency_and_never_added_together`: EUR 486.00 and USD 143.00 are listed apart; no combined figure appears. |
+| Credit note draft copies the invoice | Pass | `CreditNoteTest::test_a_draft_copies_the_invoice_lines_currency_and_frozen_customer`: lines, currency and the customer as frozen on the invoice; a draft changes no balance. |
+| Own number series, balance lowered, idempotent issue | Pass | `test_issuing_lowers_the_open_balance_and_uses_its_own_series`: CN-0001 then CN-0002, invoice numbers untouched, $43.00 credit leaves $200.00 open ("Partly credited"), issuing again uses no new number. |
+| A credit cannot exceed what is open | Pass | `test_a_credit_cannot_exceed_what_is_still_open` and `test_a_payment_after_a_credit_cannot_overpay`: after a $100 payment only $143.00 can be credited; after a credit a payment is capped at the rest. A full credit shows as Credited and under the Paid filter (`test_a_full_credit_settles_the_invoice`). |
+| Credit and payment at the same moment | Pass | `ConcurrencyTest::test_a_credit_note_and_a_payment_at_once_cannot_overpay` (MariaDB, two processes): $200 credit and $200 payment against $243, exactly one commits. This test found a real race in the first version (the invoice was read before it was locked, so the balance came from a stale snapshot); fixed by making the lock the transaction's first read. |
+| Only issued invoices; credited invoices stay | Pass | `test_only_issued_invoices_take_credit_notes_and_credited_invoices_cannot_be_voided`: drafts and void invoices refuse credit notes, a credited invoice cannot be voided, a draft credit note for an invoice voided since cannot be issued. |
+| Roles and isolation | Pass | `test_members_prepare_credit_notes_and_managers_issue_them` (members 403 on issue; credit note and invoice routes refuse each other's documents), `test_another_workspace_cannot_reach_credit_notes`, `RecurringInvoiceTest::test_another_workspace_cannot_reach_schedules` and `test_managers_create_and_change_schedules_over_http` (members 403 on create, pause, resume and run). |
+| Credit note PDF and customer link | Pass | `test_the_pdf_and_customer_link_show_the_credit`: "Credit note", "Credits invoice INV-0001", "Total credit (USD)"; the link page shows no amount due. |
+| Month-end and leap-day dates | Pass | `RecurringInvoiceTest::test_months_never_overflow_and_keep_the_anchor_day`: Jan 31 → Feb 28 → Mar 31 → Apr 30; Feb 29 yearly → Feb 28; every 2 weeks; quarterly. |
+| One invoice per period, frozen lines, current customer | Pass | `test_a_due_period_makes_one_draft_with_frozen_lines_and_current_customer_details`: a repriced product does not change the schedule's invoice, a changed address does reach it, the period is Jan 31 to Feb 27, a second run the same day makes nothing. |
+| Catch-up in order, bounded | Pass | `test_nothing_is_made_before_the_date_and_missed_periods_are_caught_up_in_order`: nothing early; four missed months in order; 12 per run, the next run continues. |
+| Issue and email at once | Pass | `test_issue_mode_numbers_and_emails_each_invoice`: INV-0001 issued on the period date, due 14 days later, emailed through the outbox; the PDF prints the period. |
+| End date, count, pause, archived customer | Pass | `test_an_end_date_or_count_ends_the_schedule`, `test_pausing_stops_it_and_resuming_skips_the_missed_periods`, `test_an_archived_customer_pauses_the_schedule`. |
+| Each workspace by its own date | Pass | `test_the_command_runs_every_workspace_by_its_own_date`: `invoicekit:recurring` bills a UTC+14 workspace and not yet a UTC-11 one at the same instant. |
+| Without cron | Pass | `test_without_cron_a_visit_to_the_invoices_page_catches_up`: with no scheduler heartbeat, opening Invoices makes the due invoice after the response; with a heartbeat it leaves the work to cron. `test_make_due_invoices_now_and_repeat_an_invoice` covers the button and Repeat monthly (a paused schedule that makes nothing). |
+| Two runs of one schedule at once | Pass | `ConcurrencyTest::test_two_runs_of_one_schedule_at_once_make_one_invoice` (MariaDB, two processes): one makes INV-0001, the other makes nothing. |
+| S-T04 with the new fields | Pass | `BillingIsolationTest::test_extra_fields_are_ignored` still passes; `currency` was removed from its list of ignored fields because a draft's currency is now editable on purpose. |
+| S-T08 browser pass | Pass | Run here in headless Chromium 158 at 360 px with the long names: 4 guest pages, 29 signed-in pages (including credit note 4, a EUR draft, an invoice made by a schedule, Recurring and two schedules) and 10 error forms (one new: a schedule limited to zero invoices). 43 checks, 0 problems. Screenshots refreshed in [docs/screenshots](screenshots/README.md). |
+| S-T09 backup and restore | Pass | `BillingReleaseChecksTest::test_billing_data_survives_backup_and_restore` and the starter's `BackupRestoreTest` pass with the new table and columns. |
+| S-T10 upgrade from 0.1.0 | Pass | Migrated on MariaDB as described above, then rolled back and re-applied. |
+
+Not tried for real: a real cron on a shared host running `invoicekit:recurring` over days, recurring emails reaching a real inbox, a real phone or a screen reader. There are no exchange rates to try: amounts are never converted.
 
 ## Run of 22 December 2026, InvoiceKit 0.1.0 (pre-release)
 
